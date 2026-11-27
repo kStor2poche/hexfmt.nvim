@@ -104,6 +104,7 @@ end
 ---@return string
 function string.to_hex(s)
     local fmt_str = vim.g.hexfmt_casing == "upper" and "%02X" or "%02x"
+    fmt_str = (vim.g.hexfmt_encode_fmt == "escaped" and "\\x" or "") .. fmt_str
     local s_len = s:len()
     local hex_str = ""
     for i=1, s_len do

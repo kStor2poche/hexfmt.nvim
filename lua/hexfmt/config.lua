@@ -4,6 +4,7 @@ local m = {}
 m.config = {
     word_size = 8,
     casing = "conserve",
+    encode_fmt = "escaped",
     prefix_on_unescape = true,
     pad_incomplete_words = true,
     generate_linewise_bindings = false,
@@ -14,6 +15,7 @@ m.config = {
 ---@alias HexfmtOpts {
     ---word_size: integer,
     ---casing: "lower"|"upper"|"conserve",
+    ---encode_fmt: "escaped"|"unescaped",
     ---prefix_on_unescape: boolean,
     ---pad_incomplete_words: boolean,
     ---keymap: {
@@ -50,6 +52,12 @@ function m.setup(opts)
         function(c) return c == "lower" or c == "upper" or c == "conserve" end,
         true,
         "\"lower\" or \"upper\" or \"conserve\""
+    )
+    vim.validate("encode_fmt",
+        opts.encode_fmt,
+        function(c) return c == "escaped" or c == "unescaped" end,
+        true,
+        "\"escaped\" or \"unescaped\""
     )
     vim.validate("prefix_on_unescape", opts.prefix_on_unescape, "boolean", true, "boolean")
     vim.validate("pad_incomplete_words", opts.pad_incomplete_words, "boolean", true, "boolean")
