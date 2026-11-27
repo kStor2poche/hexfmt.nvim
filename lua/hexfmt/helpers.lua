@@ -113,6 +113,53 @@ function string.to_hex(s)
     return hex_str
 end
 
+---@param s string
+---@return number | nil
+local function hex_chr_to_number(s)
+    local n = s:sub(1,1):byte()
+    local ranges = {}
+    rawset(ranges, 0x30, 0x39)
+    rawset(ranges, 0x41, 0x46)
+    rawset(ranges, 0x61, 0x66)
+    for first,last in pairs(ranges) do
+        if n >= first and n <= last then
+            return n - first + (last-first == 5 and 10 or 0)
+        end
+    end
+    return nil
+end
+
+---@param s string
+---@return number | nil
+local function hex_byte_to_number(s)
+    local n_16 = hex_chr_to_number(s:sub(1, 1))
+    local n_0 = hex_chr_to_number(s:sub(2, 2))
+    if n_0 == nil or n_16 == nil then
+        return nil
+    end
+    return n_16 * 16 + n_0
+end
+
+---@param s string
+---@return string
+function string.from_hex(s)
+    local s_len = s:len()
+    local decoded = ""
+    local i = 1
+    while i <= s_len do
+        if i + 3 <= s_len and s:sub(i, i+1) == "\\x" then
+            local res = hex_byte_to_number(s:sub(i+2, i+3))
+            decoded = decoded .. (res and string.char(res) or s:sub(i, i+3))
+            i = i + 4
+            goto continue
+        end
+        decoded = decoded .. s:sub(i, i)
+        i = i + 1
+        ::continue::
+    end
+    return decoded
+end
+
 ---Generates the function that binds and invokes the opfunc for an `expr=true` mapping
 ---@param func string
 ---@param linewise boolean

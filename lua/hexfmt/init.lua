@@ -134,6 +134,49 @@ function m.hex_encode(motion_type)
     end
 end
 
+--- Decode escaped hex string -- meant to be used as an :h opfunc
+---@param motion_type OpFuncMotion
+function m.hex_decode(motion_type)
+    local sel = h.get_opfunc_selection(motion_type)
+    if sel == nil then
+        vim.api.nvim_feedkeys(vim.keycode("<esc>"), "n", false)
+        return
+    end
+
+    ---[[@as table]]
+    local text = sel.text
+    ---@type string[]
+    local decoded_lines = {}
+
+    for _, line in ipairs(text) do
+        local decoded = line:from_hex()
+        table.insert(decoded_lines, decoded)
+    end
+
+    local buf = 0-- selection.reg[1][1][1] - 1
+    if motion_type == "block" then
+        for i, subreg in ipairs(sel.reg) do
+            local start_row = subreg[1][2] - 1
+            local start_col = subreg[1][3] - 1
+            local end_row = subreg[2][2] - 1
+            local end_col = subreg[2][3]
+            vim.api.nvim_buf_set_text(buf, start_row, start_col, end_row, end_col, {decoded_lines[i]})
+        end
+        local start_row = sel.reg[1][1][2] - 1
+        local start_col = sel.reg[1][1][3] - 1
+        -- vim.api.nvim_feedkeys(vim.keycode("<esc>"), "x", false) -- maybe that's the fix to the line below?
+        vim.api.nvim_win_set_cursor(0, {start_row + 1, start_col}) -- FIXME: this somehow doesn't work... Except it now does ???
+    else
+        local start_row = sel.reg[1][1][2] - 1
+        local start_col = sel.reg[1][1][3] - 1
+        local end_row = sel.reg[#sel.reg][2][2] - 1
+        local end_col = sel.reg[#sel.reg][2][3]
+        vim.api.nvim_buf_set_text(buf, start_row, start_col, end_row, end_col, decoded_lines)
+        -- vim.api.nvim_feedkeys(vim.keycode("<esc>"), "x", false) -- maybe that's the fix to the line below?
+        vim.api.nvim_win_set_cursor(0, {start_row + 1, start_col}) -- FIXME: this somehow doesn't work... Except it now does ???
+    end
+end
+
 -- setup function
 ---@param opts HexfmtOpts
 function m.setup(opts)
@@ -150,6 +193,8 @@ function m.setup(opts)
         h.setup_opfunc_bind(keymap.swap_endianness, "HexfmtSwapEndianness", "swap_endianness", "Swap endianness", linewise)
 
         h.setup_opfunc_bind(keymap.hex_encode, "HexfmtEncode", "hex_encode", "Encode string into hex sequence", linewise)
+
+        h.setup_opfunc_bind(keymap.hex_decode, "HexfmtDecode", "hex_decode", "Decode hex string", linewise)
 
         h.setup_opfunc_bind(keymap.escape, "HexfmtEscape", "escape", "Escape hex sequence", linewise)
         h.setup_opfunc_bind(keymap.unescape, "HexfmtUnescape", "unescape", "Unescape hex sequence", linewise)

@@ -25,6 +25,7 @@ m.config = {
         ---unescape: string,
         ---tweak_settings: string,
         ---hex_encode: string,
+        ---hex_decode: string,
     ---},
 ---}
 ---Sets up the plugin
@@ -37,6 +38,7 @@ function m.setup(opts)
     -- Validate the config
     vim.validate("keymap.generate_linewise_bindings", opts.keymap.generate_linewise_bindings, "boolean", true, "boolean")
     vim.validate("keymap.hex_encode", opts.keymap.hex_encode, "string", true, "string")
+    vim.validate("keymap.hex_decode", opts.keymap.hex_decode, "string", true, "string")
     vim.validate("keymap.swap_endianness", opts.keymap.swap_endianness, "string", true, "string")
     vim.validate("keymap.escape", opts.keymap.escape, "string", true, "string")
     vim.validate("keymap.unescape", opts.keymap.unescape, "string", true, "string")
@@ -66,6 +68,7 @@ function m.setup(opts)
     m.config = vim.tbl_extend('force', m.config, opts)
     vim.g.hexfmt_word_size = m.config.word_size
     vim.g.hexfmt_casing = m.config.casing
+    vim.g.hexfmt_encode_fmt = m.config.encode_fmt
     vim.g.hexfmt_prefix_on_unescape = m.config.prefix_on_unescape
     vim.g.hexfmt_pad_incomplete_words = m.config.pad_incomplete_words
 end
@@ -77,6 +80,7 @@ function m.tweak_settings()
     local choices = {
         "Select word size (current = "..vim.g.hexfmt_word_size..")", -- int
         "Select casing (current = "..vim.g.hexfmt_casing..")", -- "lower"|"upper"|"conserve",
+        "Select encode_fmt (current = "..vim.g.hexfmt_encode_fmt..")", -- "escaped"|"unescaped",
         "Toggle prepend `0x` on unescape (current = "..vim.inspect(vim.g.hexfmt_prefix_on_unescape)..")", -- bool
         "Toggle pad incomplete words (current = "..vim.inspect(vim.g.hexfmt_pad_incomplete_words)..")", -- bool
     }
@@ -115,8 +119,19 @@ function m.tweak_settings()
                 end
             )
         elseif choice == choices[3] then
-            vim.g.hexfmt_prefix_on_unescape = not vim.g.hexfmt_prefix_on_unescape
+            -- encode_fmt
+            local encoding_fmt_choices = {"escaped", "unescaped"}
+            vim.ui.select(encoding_fmt_choices,
+                { prompt = "Set output encode_fmt" },
+                function(encoding_fmt_choice)
+                    if encoding_fmt_choice ~= nil then
+                        vim.g.hexfmt_encode_fmt = encoding_fmt_choice
+                    end
+                end
+            )
         elseif choice == choices[4] then
+            vim.g.hexfmt_prefix_on_unescape = not vim.g.hexfmt_prefix_on_unescape
+        elseif choice == choices[5] then
             vim.g.hexfmt_pad_incomplete_words = not vim.g.hexfmt_pad_incomplete_words
         end
 
